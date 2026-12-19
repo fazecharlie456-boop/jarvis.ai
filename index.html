@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050b16">
+<link rel="manifest" href="/manifest.json">
+<title>J.A.R.V.I.S.</title>
+<style>
+:root{--cyan:#48dfff;--blue:#168bff;--bg:#050b16;--panel:#0a1728;--muted:#8ba8c2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 18%,#102d4c 0,#071425 35%,#030711 78%);color:#eaf8ff;font-family:system-ui,Segoe UI,sans-serif;min-height:100vh}
+main{max-width:760px;margin:auto;padding:22px 18px 34px}.top{display:flex;justify-content:space-between;align-items:center;letter-spacing:3px;color:var(--cyan);font-weight:700;font-size:14px}.status{font-size:11px;color:#8caec6;letter-spacing:1px}
+.core-wrap{display:grid;place-items:center;padding:28px 0 18px}.core{width:min(64vw,270px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;background:radial-gradient(circle,#2be1ff 0 4%,#0c6ea4 5% 10%,#071a32 11% 43%,#0b2946 44% 46%,transparent 47%);box-shadow:0 0 25px #00bfff88,inset 0 0 30px #168bff55;animation:pulse 3s ease-in-out infinite}
+.core:before,.core:after{content:"";position:absolute;border-radius:50%;border:1px solid #45dfff88}.core:before{inset:5%;border-style:dashed;animation:spin 18s linear infinite}.core:after{inset:15%;border-width:2px;border-color:#1e9bff;box-shadow:0 0 18px #00bfff}
+.core span{z-index:1;font-size:22px;letter-spacing:5px;color:#dffaff;text-shadow:0 0 14px #00cfff}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{filter:brightness(1.3);transform:scale(1.025)}}
+h1{text-align:center;font-size:clamp(25px,6vw,36px);letter-spacing:7px;margin:0;color:#e7faff} .sub{text-align:center;color:var(--muted);font-size:12px;letter-spacing:2px;margin:8px 0 22px}
+.panel{background:linear-gradient(135deg,#0b1c30dd,#071221ee);border:1px solid #1a5272;border-radius:16px;padding:16px;box-shadow:0 12px 35px #0005}
+.log{height:260px;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:4px 2px 14px}.msg{max-width:92%;padding:11px 13px;border-radius:12px;line-height:1.45;font-size:14px;white-space:pre-wrap}.jarvis{align-self:flex-start;background:#0d2a40;border:1px solid #155777}.user{align-self:flex-end;background:#123d62;border:1px solid #1c75a8}.tag{font-size:10px;letter-spacing:1.5px;color:var(--cyan);display:block;margin-bottom:4px}
+.controls{display:flex;gap:9px;margin-top:12px}.controls input{min-width:0;flex:1;background:#030b16;border:1px solid #22506c;border-radius:10px;color:white;padding:13px;font-size:15px;outline:none}.btn{border:1px solid #258fc2;background:#0b3150;color:#dffaff;border-radius:10px;padding:0 15px;font-weight:700}.btn:active{transform:scale(.97)}.mic{width:54px;font-size:20px}.mic.listening{background:#8d1d39;border-color:#ff5b82}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.chip{border:1px solid #24516c;background:#071a2b;color:#aeeaff;border-radius:20px;padding:8px 11px;font-size:12px}
+.note{font-size:11px;color:#7897ad;line-height:1.5;margin:14px 2px 0}.footer{text-align:center;color:#47647a;font-size:10px;letter-spacing:2px;margin-top:22px}
+</style>
+</head>
+<body><main>
+<div class="top"><span>STARK INDUSTRIES // AI</span><span class="status" id="status">SYSTEM ONLINE</span></div>
+<div class="core-wrap"><div class="core"><span>J.A.R.V.I.S.</span></div></div>
+<h1>GOOD EVENING.</h1><div class="sub">JUST A RATHER VERY INTELLIGENT SYSTEM</div>
+<section class="panel">
+<div class="log" id="log" aria-live="polite"><div class="msg jarvis"><span class="tag">JARVIS</span>Good evening. Systems are online. How may I assist you?</div></div>
+<div class="controls"><input id="entry" placeholder="Ask me anything..." autocomplete="off"><button class="btn" id="send">SEND</button><button class="btn mic" id="mic" title="Speak">🎙</button></div>
+<div class="quick"><button class="chip" data-q="What time is it?">TIME</button><button class="chip" data-q="What is today's date?">DATE</button><button class="chip" data-q="Tell me a joke.">JOKE</button><button class="chip" data-q="Give me a motivational quote.">MOTIVATE</button></div>
+<p class="note">Voice input works in supported browsers (use Chrome and allow microphone access). For AI answers, connect the secure server using the setup guide. Your API key belongs on the server, never in this page.</p>
+</section><div class="footer">PERSONAL ASSISTANT // MARK I</div>
+</main>
+<script>
+const log=document.querySelector('#log'),entry=document.querySelector('#entry'),statusEl=document.querySelector('#status'),mic=document.querySelector('#mic');
+const history=[];
+function add(text,who){const d=document.createElement('div');d.className='msg '+who;const t=document.createElement('span');t.className='tag';t.textContent=who==='user'?'YOU':'JARVIS';d.append(t,document.createTextNode(text));log.append(d);log.scrollTop=log.scrollHeight}
+function speak(text){if(!('speechSynthesis'in window))return; speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-GB';u.rate=.96;u.pitch=.88;speechSynthesis.speak(u)}
+async function ask(q){q=q.trim();if(!q)return;add(q,'user');entry.value='';history.push({role:'user',content:q});const low=q.toLowerCase();let local='';
+if(/what time|current time/.test(low))local='The time is '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'.';
+else if(/what.*date|today.*date/.test(low))local='Today is '+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
+else if(/^open (youtube|google|wikipedia|bbc)$/.test(low)){const site=low.replace('open ','');const urls={youtube:'https://youtube.com',google:'https://google.com',wikipedia:'https://wikipedia.org',bbc:'https://bbc.co.uk'};window.open(urls[site],'_blank','noopener');local='Opening '+site+'.';}
+if(local){add(local,'jarvis');speak(local);return}
+statusEl.textContent='PROCESSING...';
+try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history})});const data=await r.json();if(!r.ok)throw new Error(data.error||'AI service unavailable');const a=data.answer;history.push({role:'assistant',content:a});add(a,'jarvis');speak(a)}
+catch(e){const a='My AI connection is not configured yet. '+e.message+' You can still ask for the time or date, or use the setup guide to connect the AI brain.';add(a,'jarvis');speak(a)}
+finally{statusEl.textContent='SYSTEM ONLINE'}}
+document.querySelector('#send').onclick=()=>ask(entry.value);entry.addEventListener('keydown',e=>{if(e.key==='Enter')ask(entry.value)});
+document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>ask(b.dataset.q));
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){const rec=new SR();rec.lang='en-GB';rec.interimResults=false;rec.onstart=()=>{mic.classList.add('listening');statusEl.textContent='LISTENING...'};rec.onend=()=>{mic.classList.remove('listening');statusEl.textContent='SYSTEM ONLINE'};rec.onerror=()=>{add('Microphone access was blocked or unavailable. Check Chrome site permissions.','jarvis')};rec.onresult=e=>{entry.value=e.results[0][0].transcript;ask(entry.value)};mic.onclick=()=>rec.start()}else{mic.onclick=()=>{add('Voice recognition is not supported in this browser. Try Google Chrome on Android.','jarvis')}}
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+</script></body></html>
